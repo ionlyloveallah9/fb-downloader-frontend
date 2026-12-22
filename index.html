@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>FB Downloader</title>
+  <meta name="theme-color" content="#1877f2">
+  <meta name="description" content="Download Facebook videos and reels.">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="preload" href="/img/bg.webp" as="image">
+  <style>
+    :root {
+      --txt: #fff; --muted: rgba(255, 255, 255, .68); --glass: rgba(24, 40, 70, .42); --glass2: rgba(255, 255, 255, .16);
+      --line: rgba(255, 255, 255, .22); --blue: #1877f2; --green: #35c96d; --red: #ff5b57;
+      --ease: cubic-bezier(.22, 1, .36, 1); --r: 20px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: var(--font); color: var(--txt); font-size: 15px; line-height: 1.4;
+      background: linear-gradient(rgb(0 0 0 / 22%), rgb(0 0 0 / 22%)), url(/img/bg.webp) center / cover no-repeat fixed, #3b5a8a;
+      padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; border: 0; background: none; }
+    [hidden] { display: none !important; }
+
+    .app { max-width: 640px; margin: 0 auto; padding: 14px 14px 40px; }
+    .top { display: flex; align-items: center; gap: 10px; padding: 6px 2px 14px; }
+    .top img { width: 38px; height: 38px; border-radius: 50%; background: #fff; padding: 2px; }
+    .top h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: .2px; }
+
+    .hero { background: var(--glass); border: 1px solid var(--line); border-radius: var(--r); padding: 22px 16px 16px;
+      backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); box-shadow: 0 14px 30px -14px rgba(0, 0, 0, .5); }
+    .hero h2 { margin: 0 0 4px; font-size: 26px; font-weight: 800; }
+    .hero p { margin: 0 0 16px; color: var(--muted); }
+
+    .search { display: flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, .95); border-radius: 16px; padding: 4px 4px 4px 14px; }
+    .search svg.s { width: 20px; height: 20px; color: #6b7280; flex: none; }
+    .search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: #111827; font-size: 16px; padding: 12px 4px; }
+    .search input::placeholder { color: #9ca3af; }
+    .go { width: 44px; height: 44px; border-radius: 12px; background: var(--blue); color: #fff; display: grid; place-items: center; flex: none; transition: transform .15s var(--ease); }
+    .go:active { transform: scale(.94); }
+    .go svg { width: 22px; height: 22px; }
+    .go .x { display: none; }
+    .go[data-m="x"] .pi { display: none; } .go[data-m="x"] .x { display: block; }
+    #msg { margin-top: 10px; min-height: 0; color: #ffd2d0; font-size: 14px; }
+    #msg:empty { display: none; }
+
+    .load { display: flex; align-items: center; gap: 12px; margin-top: 14px; background: rgba(255, 255, 255, .95); color: #111827; border-radius: 16px; padding: 10px 12px; }
+    .lring { position: relative; width: 44px; height: 44px; flex: none; }
+    .lring b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; }
+    .lring .pg { transition: stroke-dashoffset .25s linear; }
+    .lt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .lt strong { font-size: 14px; } .lt small { color: #6b7280; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lc { padding: 8px 12px; border-radius: 10px; background: #eef2f7; color: #374151; font-weight: 600; font-size: 13px; }
+
+    .dp { margin-top: 16px; }
+    .dph { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .dph b { font-size: 17px; }
+    #dpClear { color: var(--muted); font-size: 13px; padding: 4px 8px; text-decoration: underline; }
+    .dpr { background: rgba(255, 255, 255, .95); color: #111827; border-radius: 16px; padding: 12px; margin-bottom: 10px; }
+    .dpt { display: flex; align-items: center; gap: 8px; }
+    .dpn { flex: 1; min-width: 0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dpx { color: #6b7280; font-size: 13px; font-weight: 600; padding: 4px 8px; border-radius: 8px; background: #eef2f7; }
+    .dpi { display: flex; justify-content: space-between; margin: 8px 0 6px; font-size: 13px; color: #374151; }
+    .dpb { height: 8px; border-radius: 8px; background: #dbe6f7; overflow: hidden; }
+    .dpb i { display: block; height: 100%; width: 0; background: var(--blue); border-radius: 8px; transition: width .25s linear; }
+    .dpb i.wait, .dpb i.fin { width: 100% !important; background: linear-gradient(90deg, #cfe0fa, var(--blue), #cfe0fa); background-size: 200% 100%; animation: sl 1.2s linear infinite; }
+    @keyframes sl { to { background-position: -200% 0; } }
+    .dpm { margin-top: 6px; font-size: 12px; color: #6b7280; min-height: 0; }
+    .dpm:empty { display: none; }
+    .dpr[data-s="done"] .dpb i { background: var(--green); }
+    .dpr[data-s="err"] .dpb i { background: var(--red); }
+    .dpr[data-s="err"] .dpm { color: #b42318; }
+    .dpa { margin-top: 8px; }
+    .dpa button { background: var(--blue); color: #fff; font-weight: 600; font-size: 13px; padding: 8px 14px; border-radius: 10px; }
+
+    .section { display: flex; align-items: center; justify-content: space-between; margin: 20px 2px 10px; }
+    .section h2 { margin: 0; font-size: 18px; }
+    .sec { background: var(--blue); color: #fff; font-weight: 600; font-size: 13px; padding: 8px 12px; border-radius: 10px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+    .card { text-align: left; background: rgba(255, 255, 255, .95); color: #111827; border-radius: 14px; overflow: hidden; padding: 0; }
+    .card .tw { aspect-ratio: 16/9; background: #dbe6f7; }
+    .card .tw img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .card .ct { padding: 8px 10px 10px; font-size: 13px; }
+    .card .ct b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+    /* quality sheet */
+    dialog { border: 0; padding: 0; background: transparent; color: #111827; max-width: 100vw; max-height: 100vh; }
+    dialog::backdrop { background: rgba(0, 0, 0, .5); }
+    #dlg { margin: auto auto 0; width: min(560px, 100vw); max-height: 92vh; }
+    .sheet { background: #fff; border-radius: 22px 22px 0 0; padding: 10px 16px calc(16px + env(safe-area-inset-bottom)); max-height: 92vh; overflow: auto; animation: up .22s var(--ease); }
+    #dlg.closing .sheet { transform: translateY(100%); opacity: 0; transition: .17s; }
+    @keyframes up { from { transform: translateY(40px); opacity: 0; } }
+    .grab { width: 40px; height: 4px; background: #d1d5db; border-radius: 4px; margin: 0 auto 12px; }
+    .dt { display: flex; gap: 12px; align-items: center; }
+    .dt .pv { width: 112px; flex: none; border-radius: 12px; overflow: hidden; background: #dbe6f7; }
+    .dt.v .pv { width: 70px; }
+    .dt .pv img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .dt b { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .dt span { display: block; color: #6b7280; font-size: 13px; margin-top: 2px; }
+    .tabs { display: flex; gap: 6px; background: #eef2f7; padding: 4px; border-radius: 12px; margin: 14px 0 10px; }
+    .tabs button { flex: 1; padding: 9px; border-radius: 9px; font-weight: 600; color: #4b5563; }
+    .tabs button.on { background: #fff; color: var(--blue); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+    .opts { display: flex; flex-direction: column; gap: 8px; max-height: 40vh; overflow: auto; padding: 2px; }
+    .opt { display: flex; align-items: center; gap: 10px; padding: 12px; border: 2px solid #e5e7eb; border-radius: 12px; cursor: pointer; }
+    .opt:has(input:checked) { border-color: var(--blue); background: #eff6ff; }
+    .opt input { accent-color: var(--blue); width: 18px; height: 18px; flex: none; }
+    .opt .n { flex: 1; font-weight: 600; }
+    .opt .rec { font-size: 11px; font-weight: 700; color: #fff; background: var(--blue); border-radius: 6px; padding: 2px 6px; }
+    .more { display: flex; align-items: center; justify-content: center; width: 100%; margin-top: 6px; padding: 8px; border-radius: 12px; color: #6b7280; background: #f3f4f6; }
+    .more svg { width: 22px; height: 22px; transition: transform .2s var(--ease); }
+    .opts { max-height: 46vh; }
+    .db2 { display: flex; gap: 10px; margin-top: 14px; }
+    .db2 button { flex: 1; padding: 13px; border-radius: 12px; font-weight: 700; }
+    .db2 .cancel { background: #eef2f7; color: #374151; }
+    .db2 .download { background: var(--blue); color: #fff; }
+
+    #toasts { position: fixed; left: 0; right: 0; top: calc(10px + env(safe-area-inset-top)); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; z-index: 50; }
+    .toast { pointer-events: auto; display: flex; gap: 10px; align-items: center; background: #111827; color: #fff; border-radius: 14px; padding: 10px 14px; max-width: min(92vw, 420px); animation: up .22s var(--ease); }
+    .toast.out { opacity: 0; transition: .2s; }
+    .toast .tk { width: 22px; height: 22px; border-radius: 50%; background: var(--green); display: grid; place-items: center; flex: none; }
+    .toast .tk svg { width: 14px; height: 14px; stroke: #fff; }
+    .toast .tt { font-weight: 700; font-size: 14px; } .toast .tn { font-size: 12px; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 280px; }
+    .toast .tp { font-size: 12px; opacity: .65; }
+    .note { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 18px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <img src="/img/fb.png" alt="" width="38" height="38" draggable="false">
+      <h1>FB Downloader</h1>
+    </header>
+
+    <section class="hero">
+      <h2>Download Facebook videos.</h2>
+      <p>Paste a video or reel link and choose your quality.</p>
+      <form id="f" class="search" autocomplete="off">
+        <svg class="s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="q" placeholder="Paste a Facebook video or reel link…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" inputmode="url">
+        <button class="go" id="pb" type="button" data-m="p" aria-label="Paste">
+          <svg class="pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4.5h6M9 11h6M9 15h4"/></svg>
+          <svg class="x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </form>
+      <div id="msg" role="alert"></div>
+      <div class="load" id="ld" hidden>
+        <div class="lring">
+          <svg viewBox="0 0 44 44" width="44" height="44" fill="none" aria-hidden="true">
+            <circle cx="22" cy="22" r="18" stroke="#cfe0fa" stroke-width="5"/>
+            <circle class="pg" id="lp" cx="22" cy="22" r="18" stroke="#1877f2" stroke-width="5" stroke-linecap="round" stroke-dasharray="113.1" stroke-dashoffset="113.1" transform="rotate(-90 22 22)"/>
+          </svg>
+          <b id="lpc">0%</b>
+        </div>
+        <div class="lt"><strong id="ll">Starting</strong><small id="ls"></small></div>
+        <button class="lc" id="lc" type="button">Cancel</button>
+      </div>
+      <div class="dp" id="dp" hidden>
+        <div class="dph"><b>Downloads</b><button type="button" id="dpClear" hidden>Clear finished</button></div>
+        <div id="dpl"></div>
+      </div>
+    </section>
+
+    <div id="res"></div>
+    <p class="note">Only public videos work without login. For private videos see the README.</p>
+  </div>
+
+  <div id="toasts"></div>
+  <dialog id="dlg" autofocus></dialog>
+
+  <script src="/config.js"></script>
+  <script>
+    const API = String(window.FBD_API || '').replace(/\/+$/, ''); // address of the backend (see config.js)
+    const $ = s => document.querySelector(s);
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const dur = s => s ? [s / 3600 | 0, s / 60 % 60 | 0, s % 60 | 0].map(n => String(n).padStart(2, '0')).join(':').replace(/^00:/, '') : '';
+    const api = (u, o) => fetch(u, o).then(async r => {
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw Error(j.error || 'Request failed');
+      return j;
+    });
+    const msg = t => $('#msg').textContent = t || '';
+    const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let cur, items = [], S = { tab: 'video' }, LBL = {};
+
+    // ---------- the box: empty = Paste button; typing or pasting a link starts the lookup by itself ----------
+    const Q = $('#q'), PB = $('#pb');
+    let lastQ = '', plTimer = 0, seq = 0;
+    const sync = () => { const has = !!Q.value.trim(); PB.dataset.m = has ? 'x' : 'p'; PB.setAttribute('aria-label', has ? 'Clear' : 'Paste'); };
+    const asLink = v => /^(www\.|m\.|web\.)?(facebook\.com|fb\.watch|fb\.com)\//i.test(v) ? 'https://' + v : v;
+    const isFb = v => /^https?:\/\/([\w-]+\.)?(facebook\.com|fb\.watch|fb\.com)\//i.test(v);
+    function plan(now) {
+      clearTimeout(plTimer); sync();
+      const v = Q.value.trim();
+      if (!v) { stopResolve(); lastQ = ''; msg(''); return; }
+      if (v === lastQ) return;
+      msg('');
+      if (!/^(https?:\/\/|www\.)/i.test(v) && !/^[\w.-]+\.[a-z]{2,}\//i.test(v)) return; // wait for a link
+      plTimer = setTimeout(() => search(v), now ? 0 : 300);
+    }
+    Q.addEventListener('input', () => plan(false));
+    Q.addEventListener('paste', () => setTimeout(() => plan(true), 0));
+    PB.onclick = async () => {
+      if (PB.dataset.m === 'x') { Q.value = ''; $('#res').innerHTML = ''; plan(true); Q.focus(); return; }
+      let why = '';
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        try { const t = (await navigator.clipboard.readText()).trim(); if (t) { Q.value = t; plan(true); } else msg('Nothing copied yet.'); return; }
+        catch { why = 'blocked'; }
+      } else why = window.isSecureContext ? 'none' : 'http';
+      Q.focus();
+      try { Q.select(); if (document.execCommand('paste')) return; } catch {}
+      msg(why === 'http' ? 'Paste button needs https here. Tap and hold the box, then choose Paste.'
+        : why === 'blocked' ? 'Clipboard access is blocked. Tap and hold the box, then choose Paste.'
+        : 'Tap and hold the box, then choose Paste.');
+    };
+    addEventListener('paste', e => {
+      if (document.activeElement !== Q && !$('#dlg').open) { const t = e.clipboardData.getData('text').trim(); if (t) { Q.value = t; plan(true); } }
+    });
+
+    // ---------- lookup with real progress ----------
+    const LC = 113.1; let es, t0, tk;
+    function setLoad(d) {
+      if (d.pct != null) { $('#lp').style.strokeDashoffset = LC * (1 - d.pct / 100); $('#lpc').textContent = d.pct + '%'; }
+      if (d.label) $('#ll').textContent = d.label;
+      if (d.detail != null) $('#ls').dataset.d = d.detail;
+      $('#ls').textContent = ((Date.now() - t0) / 1000).toFixed(1) + 's' + ($('#ls').dataset.d ? ' · ' + $('#ls').dataset.d : '');
+    }
+    function loadOn() { t0 = Date.now(); $('#ld').hidden = false; $('#ls').dataset.d = ''; setLoad({ pct: 0, label: 'Starting' }); tk = setInterval(() => setLoad({}), 250); }
+    function loadOff() { clearInterval(tk); if (es) es.close(); $('#ld').hidden = true; }
+    let pend = null;
+    function stopResolve() { if (es) { es.close(); es = null; } if (!$('#ld').hidden) loadOff(); if (pend) { const p = pend; pend = null; p(); } }
+    function resolve(q) {
+      stopResolve();
+      return new Promise(res => {
+        pend = res;
+        const done = v => { if (pend === res) pend = null; res(v); };
+        msg(''); loadOn();
+        const my = es = new EventSource(API + '/api/resolve/stream?q=' + encodeURIComponent(q));
+        my.addEventListener('stage', e => setLoad(JSON.parse(e.data)));
+        my.addEventListener('result', e => { my.close(); const r = JSON.parse(e.data); loadOff(); done(r); });
+        my.addEventListener('fail', e => { my.close(); loadOff(); msg(JSON.parse(e.data).error); done(); });
+        my.onerror = async () => {
+          if (es !== my) return;
+          my.close(); setLoad({ label: 'Reading the video', pct: 40 });
+          try { const r = await api(API + '/api/resolve?q=' + encodeURIComponent(q)); if (es === my) { loadOff(); done(r); } }
+          catch (e) { if (es === my) { loadOff(); msg(e.message || 'Lost connection to the server.'); done(); } }
+        };
+        $('#lc').onclick = () => stopResolve();
+      });
+    }
+    async function search(q) {
+      q = asLink(String(q || '').trim());
+      if (!q) return;
+      if (!isFb(q)) { msg('Please paste a Facebook link (facebook.com or fb.watch).'); return; }
+      lastQ = Q.value.trim();
+      const my = ++seq, r = await resolve(q);
+      if (!r || my !== seq) return;
+      if (r.type === 'video') { $('#res').innerHTML = ''; openDlg(r); return; }
+      items = r.items || [];
+      $('#res').innerHTML = `<div class="section"><h2>${esc(r.title || 'Videos')}</h2><button class="sec" id="all" type="button">Download all</button></div><div class="grid">${items.map((v, i) => `<button class="card" data-i="${i}" type="button"><div class="tw"><img loading="lazy" decoding="async" referrerpolicy="no-referrer" draggable="false" src="${esc(v.thumb)}" alt=""></div><div class="ct"><b>${esc(v.title)}</b></div></button>`).join('')}</div>`;
+      $('#all').onclick = () => items.forEach((v, i) => setTimeout(async () => {
+        const rr = await resolveQuiet(v.url); if (!rr || rr.type !== 'video') return;
+        const best = rr.options.find(o => o.kind === 'video'); // best quality of each
+        if (best) queue(rr.video, best);
+      }, i * 600));
+    }
+    const resolveQuiet = u => api(API + '/api/resolve?q=' + encodeURIComponent(u)).catch(() => null);
+    $('#f').onsubmit = e => { e.preventDefault(); clearTimeout(plTimer); const v = Q.value.trim(); if (v) { Q.blur(); search(v); } };
+    $('#res').onclick = async e => {
+      const c = e.target.closest('.card'); if (!c) return;
+      const r = await resolve(items[c.dataset.i].url);
+      if (r && r.type === 'video') openDlg(r);
+    };
+
+    // ---------- quality sheet ----------
+    function openDlg(r) {
+      cur = r; S = { tab: 'video', open: false }; draw();
+      const d = $('#dlg'); d.classList.remove('closing');
+      if (!d.open) d.showModal();
+      if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+    }
+    function draw() {
+      const v = cur.video, o = cur.options, vert = v.h > v.w;
+      const rows = o.map((x, i) => ({ x, i })).filter(r => r.x.kind === (S.tab === 'audio' ? 'audio' : 'video'));
+      LBL = {}; rows.forEach(r => LBL[r.i] = r.x.label);
+      // recommended: the best quality up to Full HD (1080p)
+      const px = r => parseInt(r.x.label) || (r.x.label === 'HD' ? 720 : r.x.label === 'SD' ? 360 : 0);
+      const vr = rows.filter(r => r.x.kind === 'video'), ok = vr.filter(r => px(r) <= 1080);
+      const rec = S.tab === 'video' ? (ok[0] || vr[vr.length - 1] || {}).i : -1;
+      const first = rows.length ? (rec >= 0 ? rec : rows[0].i) : -1;
+      const hasAudio = o.some(x => x.kind === 'audio');
+      const shown = S.open ? rows : rows.slice(0, 4), more = rows.length > 4;
+      const pick = shown.some(r => String(r.i) === String(S.keep)) ? String(S.keep) : String(shown.some(r => r.i === first) ? first : (shown[0] || {}).i);
+      $('#dlg').innerHTML = `<div class="sheet"><div class="grab"></div>
+        <div class="dt ${vert ? 'v' : ''}"><div class="pv" style="aspect-ratio:${vert ? '9/16' : (v.w && v.h ? v.w + '/' + v.h : '16/9')}"><img referrerpolicy="no-referrer" decoding="async" draggable="false" src="${esc(v.thumb)}" alt=""></div>
+          <div><b>${esc(v.title)}</b><span>${esc([v.author, dur(v.duration)].filter(Boolean).join(' · '))}</span></div></div>
+        ${hasAudio ? `<div class="tabs"><button type="button" data-t="video" class="${S.tab === 'video' ? 'on' : ''}">Video</button><button type="button" data-t="audio" class="${S.tab === 'audio' ? 'on' : ''}">Audio</button></div>` : '<div style="height:12px"></div>'}
+        <div class="opts">${shown.map(r => `<label class="opt"><input type="radio" name="o" value="${r.i}" ${String(r.i) === pick ? 'checked' : ''}><span class="n">${esc(r.x.label)}</span>${r.i === rec ? '<span class="rec">Recommended</span>' : ''}</label>`).join('')}</div>
+        ${more ? `<button class="more" id="more" type="button" aria-label="${S.open ? 'Show fewer qualities' : 'Show all qualities'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${S.open ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'}"/></svg></button>` : ''}
+        <div class="db2"><button class="cancel" id="cx" type="button">Cancel</button><button class="download" id="ok" type="button">Download</button></div></div>`;
+    }
+    function closeSheet(d) {
+      if (!d.open || d.classList.contains('closing')) return;
+      d.classList.add('closing');
+      setTimeout(() => { d.classList.remove('closing'); d.close(); }, reduce() ? 0 : 170);
+    }
+    $('#dlg').addEventListener('cancel', e => { e.preventDefault(); closeSheet(e.target); });
+    $('#dlg').onclick = e => {
+      const t = e.target, d = $('#dlg'), tb = t.closest('[data-t]');
+      const mb = t.closest('#more');
+      if (mb) { const keep = d.querySelector('input[name=o]:checked'); S.keep = keep ? keep.value : null; S.open = !S.open; draw(); }
+      else if (tb) { S.tab = tb.dataset.t; S.open = false; S.keep = null; draw(); }
+      else if (t.id === 'cx' || t === d) closeSheet(d);
+      else if (t.id === 'ok') {
+        const s = d.querySelector('input[name=o]:checked'); if (!s) return;
+        const o = cur.options[s.value];
+        queue(cur.video, { ...o, label: LBL[s.value] || o.label });
+        closeSheet(d);
+      }
+    };
+
+    // ---------- downloads: the browser's own download starts when the server has the whole file ----------
+    const MINE = new Set((() => { try { return JSON.parse(localStorage.getItem('fbd.mine') || '[]'); } catch { return []; } })());
+    const FRESH = new Set();
+    const AUTO = new Set((() => { try { return JSON.parse(sessionStorage.getItem('fbd.auto') || '[]'); } catch { return []; } })());
+    const autoStore = () => { try { sessionStorage.setItem('fbd.auto', JSON.stringify([...AUTO])); } catch {} };
+    const mineSave = () => { try { localStorage.setItem('fbd.mine', JSON.stringify([...MINE].slice(-25))); } catch {} };
+    const STAT = new Map();
+    const norm = s => ({ completed: 'done', complete: 'done', finished: 'done', success: 'done', failed: 'error', cancelled: 'canceled' }[String(s || '').toLowerCase()] || String(s || 'queued').toLowerCase());
+    function saveFile(id) {
+      const a = document.createElement('a'); a.href = API + '/api/file/' + encodeURIComponent(id); a.download = ''; a.hidden = true;
+      document.body.append(a); a.click(); a.remove();
+    }
+    function autoDone(j) { if (!AUTO.has(j.id)) return; AUTO.delete(j.id); autoStore(); saveFile(j.id); }
+    const CHK = '<svg viewBox="0 0 24 24" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2 8.8-9.4"/></svg>';
+    function toast(j) {
+      const t = document.createElement('div'); t.className = 'toast';
+      t.innerHTML = `<span class="tk">${CHK}</span><div><div class="tt">Download started</div><div class="tn">${esc(j.name || '')}</div><div class="tp">It is saved to your downloads when it reaches 100%.</div></div>`;
+      $('#toasts').append(t);
+      const bye = () => { t.classList.add('out'); setTimeout(() => t.remove(), 220); };
+      t.onclick = bye; setTimeout(bye, 3500);
+    }
+
+    const DP = $('#dp'), DPL = $('#dpl');
+    const ROW = '<div class="dpt"><span class="dpn"></span><button class="dpx" type="button"></button></div>'
+      + '<div class="dpi"><span class="dps"></span><span class="dpp"></span></div><div class="dpb"><i></i></div><div class="dpm"></div>'
+      + '<div class="dpa" hidden><button type="button" data-a="save">Save to device</button></div>';
+    const fmtBytes = n => n >= 1e9 ? (n / 1e9).toFixed(2) + ' GB' : n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.round(n / 1e3) + ' KB';
+    function dpState(j) {
+      const st = norm(j.status), pct = Math.max(0, Math.min(100, +j.pct || 0)), sp = String(j.speed || '').trim(), eta = String(j.eta || '').trim();
+      const bad = x => !x || /^(unknown|n\/?a)/i.test(x);
+      const rate = () => bad(sp) ? '' : sp + (bad(eta) ? '' : ' \u00b7 ' + eta + ' left');
+      if (st === 'done') return { s: 'done', label: 'Download complete', pct: 100, meta: 'Sent to your browser\u2019s downloads' };
+      if (st === 'error') return { s: 'err', label: 'Download failed', pct, meta: j.error || 'Something went wrong. Please try again.' };
+      if (st === 'queued') return { s: 'run', label: 'Waiting to start...', pct: 0, meta: '', wait: true };
+      const ph = j.phase || 'download', stage = j.stage || '';
+      if (ph === 'prepare') return { s: 'run', label: (stage || 'Preparing') + '...', pct: 0, meta: '', wait: true };
+      if (ph === 'download') return { s: 'run', label: 'Downloading...', pct, meta: rate() };
+      const measured = ph === 'convert' && j.measured !== false;
+      return { s: 'run', label: (stage || 'Finishing') + '...', pct: measured ? pct : 100, fin: !measured, meta: measured ? rate() : '' };
+    }
+    const dpRow = id => DPL.querySelector('[data-id="' + CSS.escape(id) + '"]');
+    function dpSync() { DP.hidden = !DPL.children.length; $('#dpClear').hidden = !DPL.querySelector('.dpr:not([data-s="run"])'); }
+    function dpDraw(j, fresh) {
+      if (!j || !MINE.has(j.id)) return;
+      const st = norm(j.status); let row = dpRow(j.id);
+      if (st === 'canceled' || st === 'removed') { if (row) row.remove(); MINE.delete(j.id); mineSave(); dpSync(); return; }
+      const d = dpState(j);
+      if (!row) {
+        row = document.createElement('div'); row.className = 'dpr'; row.dataset.id = j.id; row.innerHTML = ROW; DPL.prepend(row);
+        if (fresh) row.scrollIntoView({ block: 'nearest', behavior: reduce() ? 'auto' : 'smooth' });
+      }
+      const q = c => row.querySelector(c); row.dataset.s = d.s;
+      if (j.title || j.name) q('.dpn').textContent = j.title || j.name;
+      q('.dps').textContent = d.label; q('.dpp').textContent = d.wait || d.fin ? '' : Math.floor(d.pct) + '%';
+      const bar = q('.dpb i'); bar.style.width = d.pct + '%'; bar.classList.toggle('wait', !!d.wait); bar.classList.toggle('fin', !!d.fin);
+      q('.dpm').textContent = d.meta;
+      const x = q('.dpx'); x.textContent = d.s === 'run' ? 'Cancel' : '\u2715'; x.setAttribute('aria-label', d.s === 'run' ? 'Cancel this download' : 'Remove from this list');
+      q('.dpa').hidden = d.s !== 'done';
+      dpSync();
+    }
+    DPL.onclick = async e => {
+      const b = e.target.closest('button'), row = b && b.closest('.dpr'); if (!row) return;
+      const id = row.dataset.id;
+      if (b.classList.contains('dpx')) {
+        b.disabled = true;
+        try { await fetch(API + '/api/jobs/' + encodeURIComponent(id), { method: 'DELETE' }); } catch {}
+        row.remove(); MINE.delete(id); mineSave(); dpSync();
+      } else if (b.dataset.a === 'save') saveFile(id);
+    };
+    $('#dpClear').onclick = () => {
+      DPL.querySelectorAll('.dpr:not([data-s="run"])').forEach(row => {
+        const id = row.dataset.id; fetch(API + '/api/jobs/' + encodeURIComponent(id), { method: 'DELETE' }).catch(() => {});
+        row.remove(); MINE.delete(id);
+      });
+      mineSave(); dpSync();
+    };
+
+    async function queue(v, opts) {
+      try {
+        const r = await api(API + '/api/download', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: v.url, title: v.title, thumb: v.thumb, opts }) });
+        MINE.add(r.id); FRESH.add(r.id); mineSave(); AUTO.add(r.id); autoStore();
+        dpDraw({ ...r, title: r.title || v.title }, true);
+        toast({ name: v.title }); poll();
+        if (STAT.get(r.id) === 'done' || norm(r.status) === 'done') autoDone(r);
+        return r;
+      } catch (e) { msg(e.message); }
+    }
+
+    // live updates: plain polling, which works through phones, tunnels and proxies (streams get buffered there)
+    function onJob(j) {
+      const st = norm(j.status), row = dpRow(j.id);
+      if (st === 'gone') { // the server no longer knows this download
+        if (row && row.dataset.s === 'run') { dpDraw({ id: j.id, status: 'error', error: 'This download was interrupted. Please start it again.' }); AUTO.delete(j.id); autoStore(); }
+        else if (row) { row.remove(); MINE.delete(j.id); mineSave(); dpSync(); }
+        else { MINE.delete(j.id); mineSave(); }
+        return;
+      }
+      STAT.set(j.id, st);
+      dpDraw(j);
+      if (st === 'done') autoDone(j);
+      else if (['error', 'canceled', 'removed'].includes(st)) { AUTO.delete(j.id); autoStore(); }
+      if (FRESH.has(j.id) && st === 'error') { FRESH.delete(j.id); msg(j.error || 'Download failed'); }
+    }
+    let pollT = 0, polling = false;
+    async function poll() {
+      clearTimeout(pollT);
+      if (polling) return; polling = true;
+      try {
+        const ids = [...MINE];
+        if (ids.length) {
+          const r = await fetch(API + '/api/jobs?ids=' + ids.map(encodeURIComponent).join(','), { cache: 'no-store' });
+          if (r.ok) (await r.json()).forEach(onJob);
+        }
+      } catch {}
+      polling = false;
+      pollT = setTimeout(poll, DPL.querySelector('.dpr[data-s="run"]') ? 700 : 3000);
+    }
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+    poll();
+    sync();
+    if (!API && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) msg('Backend address is missing. Set FBD_API in config.js.');
+  </script>
+</body>
+</html>
